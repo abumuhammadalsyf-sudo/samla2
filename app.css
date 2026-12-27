@@ -1,0 +1,36 @@
+@font-face{font-family:Almarai;font-weight:400;font-display:swap;src:url(vendor/Almarai-Regular.ttf)}
+@font-face{font-family:Almarai;font-weight:700;font-display:swap;src:url(vendor/Almarai-Bold.ttf)}
+@font-face{font-family:Almarai;font-weight:800;font-display:swap;src:url(vendor/Almarai-ExtraBold.ttf)}
+:root{color-scheme:dark;--navy:#0E2338;--deep:#0a1a2b;--gold:#B8975A;--gold2:#e3c68d;--cream:#FAF7F0;--line:rgba(184,151,90,.5);--b:env(safe-area-inset-bottom,0px);--t:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+html,body{height:100%;margin:0;overflow:hidden;overscroll-behavior:none}
+body{background:var(--navy);color:var(--cream);font:16px/1.5 Almarai,Tahoma,sans-serif;-webkit-tap-highlight-color:transparent}
+#map{position:fixed!important;inset:0}
+button,.row a{font:700 16px/1.2 Almarai,Tahoma,sans-serif;min-height:48px;padding:10px 14px;border:0;border-radius:10px;background:#1c3a57;color:var(--cream);cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;text-align:center}
+button:disabled{opacity:.5}:focus-visible{outline:3px solid var(--gold2);outline-offset:2px}
+.gold{background:var(--gold);color:#0a1828}.green{background:#2f7d5b}.red{background:#8d3630}.big{font-size:19px;min-height:56px}
+input,select{font:700 16px Almarai,Tahoma,sans-serif;min-height:48px;border-radius:10px;border:1px solid var(--line);background:#132c45;color:var(--cream);padding:8px 14px;width:100%}
+.row{display:flex;flex-wrap:wrap;gap:8px}.row>*{flex:1 1 auto}
+#lock{position:fixed;inset:0;z-index:9;background:var(--navy);display:flex;flex-direction:column;justify-content:center;gap:12px;padding:24px max(24px,calc(50vw - 190px));text-align:center}
+#lock img{margin:0 auto;border-radius:20px}#lock h1{margin:0 0 12px;font-size:32px;font-weight:800;color:var(--gold2)}#lock label{text-align:start}#lock input{text-align:center;letter-spacing:.08em;font-size:20px}#lock p{min-height:48px;margin:0;color:#ffb4a1}
+#top{position:fixed;z-index:3;top:calc(12px + var(--t));right:12px;left:12px;max-width:420px}#top input{background:var(--cream);color:var(--navy);box-shadow:0 6px 24px rgba(0,0,0,.35);border:0;min-height:52px}#top input::placeholder{color:#5b6976}
+#hits{margin-top:6px;background:var(--cream);border-radius:10px;overflow:auto;max-height:44vh;box-shadow:0 10px 30px rgba(0,0,0,.35)}#hits button{width:100%;justify-content:space-between;background:none;color:var(--navy);border-radius:0;border-bottom:1px solid #e4dccb}#hits span{font-weight:400;font-size:14px;color:#5b6976}
+#sheet,#card{position:fixed;z-index:2;right:0;left:0;bottom:0;background:var(--navy);border-top:1px solid var(--line);border-radius:18px 18px 0 0;padding:14px 14px calc(14px + var(--b));box-shadow:0 -10px 40px rgba(0,0,0,.4)}
+#sheet{max-height:62vh;overflow-y:auto}
+#tabs{display:flex;gap:6px;overflow-x:auto;margin-bottom:10px}#tabs button{flex:1 0 auto;font-size:14px;min-height:44px;padding:8px 12px}#tabs .on{background:var(--cream);color:var(--navy)}
+.who{display:flex;gap:10px;align-items:center;margin-bottom:8px}.who select{flex:1}
+.st{display:flex;align-items:center;gap:10px;border-bottom:1px solid rgba(250,247,240,.13);min-height:50px;font-weight:700}.st i{font-style:normal;width:26px;height:26px;border-radius:50%;display:grid;place-items:center;background:var(--gold);color:#0a1828;font-size:14px;flex:none}.st span{flex:1}.st button{min-height:44px;background:none;font-size:14px;color:#ffb4a1;padding:6px}
+#sum{margin:10px 0;font-size:15px;color:#c9d3dc}details{margin-top:10px}summary{min-height:36px;color:#c9d3dc;font-size:14px;cursor:pointer}details button{font-size:14px}
+#turn{position:fixed;z-index:3;top:calc(10px + var(--t));right:10px;left:10px;max-width:460px;background:#14573f;border-radius:16px;padding:14px 16px;display:flex;align-items:center;gap:14px;box-shadow:0 10px 34px rgba(0,0,0,.4)}
+#turn.at{background:#7d5f24}#ico{width:56px;height:56px;flex:none}#ico svg{width:100%;height:100%}#dist{display:block;font-size:30px;font-weight:800;line-height:1.1}#txt{font-size:19px;font-weight:700;line-height:1.35}
+#next{position:fixed;z-index:2;top:calc(108px + var(--t));right:18px;background:#0d3d2c;border-radius:0 0 12px 12px;padding:8px 14px;font-size:14px;font-weight:700;max-width:75vw}
+#side{position:fixed;z-index:2;left:12px;top:calc(158px + var(--t));display:grid;gap:8px}#side button{width:52px;height:52px;padding:12px;border-radius:50%;background:var(--navy);box-shadow:0 4px 16px rgba(0,0,0,.35)}#side svg{width:100%;height:100%}
+#spd{position:fixed;z-index:2;left:12px;bottom:calc(208px + var(--b));width:62px;height:62px;border-radius:50%;background:var(--cream);color:var(--navy);display:grid;place-content:center;text-align:center;line-height:1;box-shadow:0 4px 16px rgba(0,0,0,.35)}#spd b{font-size:22px}#spd span{font-size:12px}
+#re{position:fixed;z-index:2;right:12px;bottom:calc(212px + var(--b));box-shadow:0 4px 16px rgba(0,0,0,.35);background:var(--cream);color:var(--navy)}
+#eta{display:flex;align-items:baseline;gap:10px}#eta b{font-size:26px;font-weight:800;color:#8fdcb6}#eta span{color:#c9d3dc}#stop{margin:0 0 10px}#stop b{font-size:20px;font-weight:800;margin-inline-end:8px}#stop span{font-size:15px;color:#c9d3dc}#card #ok{flex:2 1 40%}#xtra{margin-top:8px}#xtra>*{flex:1 1 45%;font-size:15px}
+#toast{position:fixed;z-index:10;right:16px;left:16px;top:40%;margin:auto;max-width:420px;background:var(--cream);color:var(--navy);padding:14px 18px;border-radius:12px;font-weight:700;text-align:center;box-shadow:0 12px 40px rgba(0,0,0,.5)}
+.pin{background:var(--navy);color:var(--cream);font:700 13px Almarai,Tahoma,sans-serif;padding:4px 9px;border-radius:6px;border-bottom:3px solid var(--gold);white-space:nowrap;cursor:pointer;box-shadow:0 3px 10px rgba(0,0,0,.35)}.pin.n{background:var(--gold);color:#0a1828;border-color:var(--navy);font-size:14px}
+.car{width:56px;height:76px;filter:drop-shadow(0 4px 6px rgba(0,0,0,.4))}
+.maplibregl-ctrl-bottom-left,.maplibregl-ctrl-bottom-right{bottom:auto!important;top:calc(74px + var(--t))}.nv .maplibregl-ctrl-bottom-right{top:calc(150px + var(--t))}.maplibregl-ctrl-attrib{font:11px Almarai,sans-serif;color:#222}.maplibregl-ctrl-attrib a{color:#222}
+@media(min-width:800px){#sheet,#card{right:16px;left:auto;width:420px;bottom:16px;border-radius:18px;border:1px solid var(--line)}}
+.maplibregl-ctrl-attrib{direction:ltr;overflow:hidden}

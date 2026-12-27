@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl"><head><meta charset="utf-8">
+<title>ملاحة أثر</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow"><meta name="referrer" content="origin">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self';script-src 'self' blob:;worker-src 'self' blob:;style-src 'self' 'unsafe-inline';img-src 'self' data: blob: https://tiles.openfreemap.org;connect-src 'self' https://tiles.openfreemap.org https://valhalla1.openstreetmap.de">
+<meta name="theme-color" content="#0E2338"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="ملاحة أثر">
+<link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icons/180.png"><link rel="icon" href="icons/192.png">
+<link rel="stylesheet" href="vendor/maplibre-gl.css"><link rel="stylesheet" href="app.css">
+</head><body>
+<div id="map"></div>
+
+<form id="lock" hidden><img src="icons/192.png" alt="" width="88" height="88"><h1>ملاحة أثر</h1>
+<label for="code">رمز الدخول</label><input id="code" type="password" autocomplete="current-password" autocapitalize="characters" spellcheck="false" dir="ltr" required>
+<button class="gold">ادخل</button><p id="lockmsg" role="alert"></p></form>
+
+<div id="home" hidden>
+ <div id="top"><input id="q" type="search" placeholder="وين تروح؟ اكتب اسم الطالب" autocomplete="off" aria-label="ابحث عن طالب"><div id="hits" hidden></div></div>
+ <section id="sheet"><div id="tabs"></div><div class="who"><label for="me">أنا</label><select id="me"></select></div>
+  <div id="stops"></div><p id="sum" role="status"></p>
+  <div class="row"><button id="go" class="gold big">ابدأ الملاحة</button><button id="demo">جرّبه بدون سواقة</button></div>
+  <details><summary>إعدادات</summary><div class="row"><button id="hq">احفظ موقعي الحالي كموقع الحلقة</button><button id="out">اطلع من الحساب</button></div></details></section>
+</div>
+
+<div id="nav" hidden>
+ <div id="turn" aria-live="polite"><div id="ico"></div><div><b id="dist"></b><span id="txt"></span></div></div>
+ <div id="next" hidden></div>
+ <div id="side"><button id="mute" aria-label="الصوت" aria-pressed="false"></button><button id="view" aria-label="كامل الطريق"></button></div>
+ <div id="spd"><b>0</b><span>كم/س</span></div><button id="re" hidden>رجّعني لموقعي</button>
+ <section id="card"><div id="eta"><b></b><span></span></div><div id="stop"><b></b><span></span></div>
+  <div class="row"><button id="ok" class="green"></button><button id="no"></button><button id="more" aria-expanded="false">المزيد</button></div>
+  <div id="xtra" class="row" hidden><a id="call">اتصال</a><a id="wa" target="_blank" rel="noopener">واتساب: أنا عند الباب</a><a id="gm" target="_blank" rel="noopener">افتح في قوقل</a><button id="end" class="red">أنهِ الرحلة</button></div></section>
+</div>
+<div id="toast" role="status" hidden></div>
+<script src="vendor/maplibre-gl.js"></script><script src="app.js"></script></body></html>
