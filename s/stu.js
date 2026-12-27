@@ -16,13 +16,13 @@ const DAYS=['الأحد','الاثنين','الثلاثاء','الأربعاء',
 async function open(code){const f=await(await fetch('stu.enc.json',{cache:'no-cache'})).json(),k=await crypto.subtle.importKey('raw',te(code.toUpperCase().replace(/[^A-Z0-9]/g,'')),'PBKDF2',false,['deriveKey']),key=await crypto.subtle.deriveKey({name:'PBKDF2',hash:'SHA-256',salt:b64(f.salt),iterations:f.iter},k,{name:'AES-GCM',length:256},false,['decrypt']);
  for(const x of f.keys)try{return JSON.parse(td(await crypto.subtle.decrypt({name:'AES-GCM',iv:b64(x.iv)},key,b64(x.data))))}catch(e){}throw Object.assign(Error('code'),{bad:1})}
 $('#lock').onsubmit=async e=>{e.preventDefault();const b=$('#lock button'),c=$('#code').value;b.disabled=true;b.textContent='لحظة...';$('#lockmsg').textContent='';try{D=await open(c);ls.set('code',c);enter()}catch(x){$('#lockmsg').textContent=x.bad?'الرمز غلط. تأكد منه وجرّب مرة ثانية.':'ما قدرت أفتح الصفحة. تأكد من النت.'}b.disabled=false;b.textContent='ادخل'};
-const wipe=()=>{for(const k of['code','plan','run','abs','sub'])ls.set(k,null)};
+const wipe=()=>{for(const k of['code','plan','run','rdy','sub'])ls.set(k,null)};
 $('#out').onclick=async()=>{try{const s=await(await navigator.serviceWorker.getRegistration('./')).pushManager.getSubscription();if(s)await s.unsubscribe()}catch(e){}wipe();location.reload()};
 function enter(){$('#lock').hidden=true;$('#app').hidden=false;$('#hi').textContent='هلا '+D.n.split(' ')[0];paint();getPlan();listen();mapUp().catch(()=>{});keepSub()}
 
 // ---------- الجدول ----------
 async function getPlan(){if(!D||Date.now()-lastPlan<240000)return;lastPlan=Date.now();try{const r=await fetch(ISS,{cache:'no-store',headers:{Accept:'application/vnd.github+json'}});if(!r.ok)return;const m=((await r.json()).body||'').match(/^\{.*\}/),o=m?JSON.parse(m[0]):{};if(o.stu&&o.stu[D.i]){plan=await unpack(D.k,o.stu[D.i]);ls.set('plan',plan)}paint()}catch(e){}}
-const today=()=>plan?plan.d.filter(x=>x[0]===day()):[],absent=()=>ls.get('abs')===day();
+const today=()=>plan?plan.d.filter(x=>x[0]===day()):[],ready=()=>ls.get('rdy')===day();
 
 // ---------- المباشر ----------
 function listen(){if(es)es.close();es=new EventSource(NT+D.t+'/sse?since=12h');es.onmessage=async e=>{try{take(await unpack(D.k,JSON.parse(e.data).message))}catch(x){}}}
@@ -41,25 +41,24 @@ $('#fit').onclick=()=>{moved=false;fit()};
 
 // ---------- الشاشة ----------
 function paint(){if(!D)return;const st=$('#st'),t=today(),r=run&&run.d===day()?run:null,age=loc?(Date.now()-loc.ts)/1000:0;let h=[''],s='',now=false,old='';const E=x=>el('em','',x);
- if(absent()&&!(r&&live())){h=['معتذر اليوم'];s='انرسل للمشرفين. إذا بتجي، اضغط «رجعت، بحضر».'}
- else if(r&&!r.k&&r.s==='here'){h=['اطلع، '+r.by+' عند الباب'];s='ينتظرك الحين.';now=true}
+ if(r&&!r.k&&r.s==='here'){h=['اطلع، '+r.by+' عند الباب'];s='ينتظرك الحين.';now=true}
  else if(r&&live()){const e=loc&&loc.e&&loc.e[D.i]!=null?Math.max(0,loc.e[D.i]-age):null,b=loc&&loc.e?Object.values(loc.e).filter(x=>x<loc.e[D.i]).length:0;
   if(r.k){h=e!=null?['توصل البيت بعد ',E(mins(e))]:[r.by+' بدأ الترجيع'];s='مع '+r.by+'.'}
-  else{h=e!=null?[r.by+' يوصلك بعد ',E(mins(e))]:r.s==='soon'?[r.by+' قرّب، خلك جاهز']:[r.by+' بدأ المرور'];s=e==null?'أول ما يتحرك يطلع لك مكانه على الخريطة.':b?`قبلك ${b===1?'طالب واحد':b===2?'طالبين':b+' طلاب'}. جهّز نفسك.`:'أنت الجاي، خلك جاهز.'}
+  else{h=e!=null?[r.by+' يوصلك بعد ',E(mins(e))]:r.s==='soon'?[r.by+' قرّب، خلك جاهز']:[r.by+' بدأ المرور'];s=e==null?'أول ما يتحرك يطلع لك مكانه على الخريطة.':b?`قبلك ${b===1?'طالب واحد':b===2?'طالبين':b+' طلاب'}. ${ready()?'وصل للمشرف إنك جاهز.':'جهّز نفسك.'}`:ready()?'أنت الجاي، والمشرف يدري إنك جاهز.':'أنت الجاي، خلك جاهز.'}
   if(loc&&age>90)old=`آخر تحديث لمكانه قبل ${mins(age)}.`}
  else if(r&&r.s==='in'){h=[r.k?'وصلت البيت':'ركبت مع '+r.by];s=r.k?'الله يحفظك.':'الله يحييك.'}
  else if(r&&r.s==='no'){h=[r.k?'انتهى الترجيع':'انسجل إنك ما ركبت اليوم'];s=r.k?'':'إذا فيه خطأ، كلّم المشرف.'}
- else if(t.length){const x=t.find(x=>!x[1])||t[0];if(x[4]===1){h=['اليوم تجي بنفسك'];s='نشوفك على خير.'}else if(x[4]===2){h=['اليوم عن بعد'];s=''}else{h=[E(x[3]),x[1]?' يرجّعك اليوم':' بيمرك اليوم'];s='أول ما يبدأ المرور تشوف مكانه هنا.'}}
+ else if(t.length){const x=t.find(x=>!x[1])||t[0];if(x[4]===1){h=['اليوم تجي بنفسك'];s='نشوفك على خير.'}else if(x[4]===2){h=['اليوم عن بعد'];s=''}else{h=[E(x[3]),x[1]?' يرجّعك اليوم':' بيمرك اليوم'];s=!x[1]&&ready()?'وصل للمشرف إنك جاهز.':'أول ما يبدأ المرور تشوف مكانه هنا.'}}
  else{h=['ما فيه مرور لك اليوم'];s=plan?'':'أول ما ينزل التوزيع يطلع لك هنا.'}
  st.replaceChildren(...h);$('#sub').textContent=s;$('#old').textContent=old;$('#old').hidden=!old;$('#card').classList.toggle('now',now);
- const can=t.some(x=>!x[1])||absent();$('#abs').hidden=!can||!!(r&&['in','here'].includes(r.s));$('#abs').textContent=absent()?'رجعت، بحضر':'معتذر اليوم';$('#bell').hidden=on();$('#btn').hidden=$('#abs').hidden&&$('#bell').hidden;
+ const can=t.some(x=>!x[1]&&!x[4])||!!(r&&!r.k&&live());$('#rdy').hidden=!can||ready()||!!(r&&['in','here','no','end'].includes(r.s));$('#bell').hidden=on();$('#btn').hidden=$('#rdy').hidden&&$('#bell').hidden;
  const nx=plan?plan.d.filter(x=>x[0]>day()||(x[0]===day()&&x[1])):[];$('#days').replaceChildren(...nx.map(x=>{const d=el('div','day');d.append(el('b','',(x[0]===day()?'اليوم':DAYS[new Date(x[0]+'T12:00').getDay()])+(x[2]?'، طلعة':'')),el('span','',x[4]===1?'تجي بنفسك':x[4]===2?'عن بعد':(x[1]?'يرجّعك ':'يمرك ')+x[3]));return d}))}
 setInterval(()=>{paint();if(!document.hidden)getPlan()},10000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&D){listen();if(ls2){ls2.close();ls2=null}follow();getPlan();paint()}});
 
-// ---------- الاعتذار والإشعارات: توصل للمشرفين مشفّرة ----------
+// ---------- «جاهز» والإشعارات: توصل للمشرفين مشفّرة ----------
 async function send(o){const r=await fetch(NT+D.inb,{method:'POST',body:JSON.stringify({i:D.i,c:await pack(D.k,{...o,ts:Date.now()})})});if(!r.ok)throw Error('send')}
-let sure=0;$('#abs').onclick=async()=>{const b=$('#abs'),v=!absent();if(v&&Date.now()-sure>6000){sure=Date.now();b.textContent='متأكد؟ اضغط مرة ثانية';return}sure=0;b.disabled=true;try{await send({e:'abs',d:day(),v:+v});ls.set('abs',v?day():null);toast(v?'انرسل اعتذارك للمشرفين.':'تمام، بلّغنا المشرفين إنك بتحضر.')}catch(e){toast('ما انرسل. تأكد من النت وجرّب مرة ثانية.')}b.disabled=false;paint()};
+$('#rdy').onclick=async()=>{const b=$('#rdy');b.disabled=true;try{await send({e:'rdy',d:day()});ls.set('rdy',day());toast('وصل للمشرف إنك جاهز.')}catch(e){toast('ما انرسل. تأكد من النت وجرّب مرة ثانية.')}b.disabled=false;paint()};
 const canPush='serviceWorker'in navigator&&'PushManager'in window&&'Notification'in window,ios=/iPhone|iPad/.test(navigator.userAgent)&&!navigator.standalone,on=()=>canPush&&Notification.permission==='granted'&&!!ls.get('sub');
 const VK=()=>new Uint8Array([4,...un(D.vapid.x),...un(D.vapid.y)]),reg=()=>navigator.serviceWorker.register('sw.js',{scope:'./'}).then(async r=>{if(!r.active)await new Promise(f=>{const w=r.installing||r.waiting;if(!w)return f();w.addEventListener('statechange',()=>w.state==='activated'&&f());setTimeout(f,5000)});return r});
 async function saveSub(){const r=await reg(),s=await r.pushManager.getSubscription()||await r.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:VK()}),j=s.toJSON();await send({e:'sub',u:j.endpoint,p:j.keys.p256dh,a:j.keys.auth});ls.set('sub',Date.now())}

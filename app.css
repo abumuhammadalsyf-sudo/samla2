@@ -73,3 +73,4 @@ input,select{font:400 17px Almarai,Tahoma,sans-serif;min-height:46px;border-radi
 .rl{min-height:48px;border-top:1px solid var(--line);border-bottom:0}.rl b,.rl button{font-size:14px;font-weight:700;color:var(--dim);background:none;border-radius:16px;padding:6px 12px}.st.rl button{min-height:44px}.st.rl .yes{background:#123f30;color:#7ee6b8}.st.rl .not{background:#54231e;color:#ffb9af}
 .run{font-size:14px;font-weight:700;color:var(--dim);min-height:0;padding:6px 12px;border-radius:16px;white-space:nowrap}button.run{min-height:44px;background:var(--blue);color:#fff}.run.yes{background:#123f30;color:#7ee6b8}
 .bel{width:100%;margin-top:8px}
+.rd{font-size:13px;font-weight:700;background:#123f30;color:#7ee6b8;border-radius:16px;padding:4px 12px}
