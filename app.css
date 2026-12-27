@@ -74,3 +74,4 @@ input,select{font:400 17px Almarai,Tahoma,sans-serif;min-height:46px;border-radi
 .run{font-size:14px;font-weight:700;color:var(--dim);min-height:0;padding:6px 12px;border-radius:16px;white-space:nowrap}button.run{min-height:44px;background:var(--blue);color:#fff}.run.yes{background:#123f30;color:#7ee6b8}
 .bel{width:100%;margin-top:8px}
 .rd{font-size:13px;font-weight:700;background:#123f30;color:#7ee6b8;border-radius:16px;padding:4px 12px}
+.st .mv{width:44px;padding:0;display:grid;place-items:center;border-radius:50%;background:#34383b;flex:none}.st .mv svg{width:20px;height:20px}.st .mv:disabled{opacity:.3}.st:has(.mv){gap:8px}
