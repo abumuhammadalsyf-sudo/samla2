@@ -1,12 +1,18 @@
 'use strict';
 // شكل الخريطة: طبقاتنا فوق بيانات OpenMapTiles، بألوان هادية وطرق سريعة واضحة
-const SAT={type:'raster',tiles:['https://services.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}'],tileSize:256,maxzoom:18,attribution:'Imagery: Esri, Maxar, Earthstar Geographics'},SATL={id:'sat',type:'raster',source:'sat',layout:{visibility:'none'}};
-// القمر الصناعي: الصورة تحت، والطرق شفافة، والأسماء بيضاء
+const SAT={type:'raster',tiles:['https://services.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}'],tileSize:256,maxzoom:18,attribution:'Imagery: Esri, Maxar, Earthstar Geographics'},SATL={id:'sat',type:'raster',source:'sat',layout:{visibility:'none'},paint:{'raster-brightness-min':['interpolate',['linear'],['zoom'],11,.28,16,.1],'raster-contrast':.1}};
+// على القمر الصناعي: صورة أفتح، وطرق رفيعة بلون رملي ورمادي، وأسماء بيضاء
+const Z=(...z)=>['interpolate',['exponential',1.5],['zoom'],...z],SATP={hwc:['#2b2415',Z(5,.8,10,2.4,14,6.5,18,24)],hw:['#efd595',Z(5,.4,10,1.3,14,4.5,18,20)],lnkc:['#e2cc93',Z(11,.6,18,9)],mjc:['rgba(20,24,28,.45)',Z(9,.8,14,3.6,18,20)],mj:['#b4b8bb',Z(9,.5,14,2.4,18,17)]},OLD={};
 function setSat(map,on){for(const l of map.getStyle().layers){if(!l.source&&l.id!=='bg')continue;const src=l['source-layer'];if(l.id==='sat')map.setLayoutProperty(l.id,'visibility',on?'visible':'none');
- else if(l['source-layer']==='building'||['mn','mnc','svc','rail','river','tun'].includes(l.id))map.setLayoutProperty(l.id,'visibility',on?'none':'visible');
- else if(src==='transportation')map.setPaintProperty(l.id,'line-opacity',on?.42:1);
- else if(l.type==='symbol'){TXT[l.id]=TXT[l.id]||l.paint['text-color'];map.setPaintProperty(l.id,'text-color',on?'#fff':TXT[l.id]);map.setPaintProperty(l.id,'text-halo-color',on?'rgba(10,20,30,.85)':'#fff')}}}
-const TXT={};
+ else if(src==='building'||['mn','mnc','svc','rail','river','tun'].includes(l.id))map.setLayoutProperty(l.id,'visibility',on?'none':'visible');
+ else if(SATP[l.id]){OLD[l.id]=OLD[l.id]||[l.paint['line-color'],l.paint['line-width']];const[c,w]=on?SATP[l.id]:OLD[l.id];map.setPaintProperty(l.id,'line-color',c);map.setPaintProperty(l.id,'line-width',w)}
+ else if(l.type==='symbol'&&l.id!=='ref'){OLD[l.id]=OLD[l.id]||l.paint['text-color'];map.setPaintProperty(l.id,'text-color',on?'#fff':OLD[l.id]);map.setPaintProperty(l.id,'text-halo-color',on?'rgba(10,20,30,.9)':'#fff')}}}
+// الزحمة: خطوط عريضة على الطريق نفسه، أخضر وأصفر وأحمر
+const FLOW=(()=>{const lv=['to-number',['get','traffic_level'],1],col=['case',['==',['get','road_closure'],true],'#5c1210',['<',lv,.15],'#a31712',['<',lv,.4],'#f0412f',['<',lv,.75],'#ffc93c','#16df9a'],two=['==',['get','traffic_road_coverage'],'one_side'];
+ const lay=(id,types,min,w,off)=>({id,type:'line',source:'flow','source-layer':'Traffic flow',minzoom:min,filter:['in',['get','road_type'],['literal',types]],layout:{'line-cap':'round','line-join':'round'},paint:{'line-color':col,'line-width':Z(...w),'line-offset':['interpolate',['exponential',1.5],['zoom'],...off.flatMap((v,i)=>i%2?[['case',two,v,0]]:[v])]}});
+ return[lay('flow3',['Major local road','Local road','Minor local road'],14,[14,1.6,18,6],[14,1.4,18,6]),lay('flow2',['Secondary road','Connecting road'],12,[12,1.8,14,3,18,9],[12,1,14,2,18,8]),lay('flow1',['Motorway','International road','Major road'],5,[5,1.4,9,3.4,11,5,14,7,18,16],[5,0,11,.6,14,3,18,10])]})();
+// لوحة رقم الطريق
+function shield(map){const c=document.createElement('canvas');c.width=60;c.height=44;const x=c.getContext('2d'),b=(m,r,f)=>{x.fillStyle=f;x.beginPath();x.roundRect(m,m,60-2*m,44-2*m,r);x.fill()};b(0,10,'#fff');b(3,8,'#5f9a3c');b(7,5,'#fff');map.addImage('shield',x.getImageData(0,0,60,44),{pixelRatio:2,stretchX:[[16,44]],stretchY:[[16,28]],content:[11,9,49,35]})}
 function mapStyle(base){
  const src=Object.keys(base.sources).find(k=>base.sources[k].type==='vector'),w=(...z)=>['interpolate',['exponential',1.5],['zoom'],...z];
  const cls=(...c)=>['in',['get','class'],['literal',c]],name=['coalesce',['get','name:ar'],['get','name']],F=['Noto Sans Regular'],B=['Noto Sans Bold'];
@@ -32,6 +38,7 @@ function mapStyle(base){
  text('rn','transportation_name',w(13,11,18,16),'#47525e',{min:12,layout:{'symbol-placement':'line'}}),
  {id:'poid',type:'circle',source:src,'source-layer':'poi',minzoom:15,filter:['<=',['coalesce',['get','rank'],99],30],paint:{'circle-radius':5.5,'circle-color':POI,'circle-stroke-color':'#fff','circle-stroke-width':1.5}},
  text('poi','poi',12,POI,{min:15,filter:['<=',['coalesce',['get','rank'],99],30],layout:{'text-anchor':'top','text-offset':[0,.7]}}),
+ {id:'ref',type:'symbol',source:src,'source-layer':'transportation_name',minzoom:8,filter:['all',['has','ref'],['<=',['length',['to-string',['get','ref']]],5],cls(...HW,...MJ)],layout:{'symbol-placement':'line','symbol-spacing':420,'text-field':['get','ref'],'text-font':B,'text-size':11,'text-rotation-alignment':'viewport','icon-rotation-alignment':'viewport','icon-image':'shield','icon-text-fit':'both'},paint:{'text-color':'#20262b'}},
  text('wn','water_name',13,'#2b7f98'),
  text('hood','place',w(11,12,15,16),'#5f6872',{min:11,max:16,filter:cls('suburb','quarter','neighbourhood','village','hamlet')}),
  text('city','place',w(4,12,11,22),'#24292f',{max:13,font:B,filter:cls('city','town')}),text('ctry','place',14,'#24292f',{max:7,font:B,filter:cls('country')})]}}
