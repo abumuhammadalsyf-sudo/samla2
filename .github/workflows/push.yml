@@ -18,7 +18,7 @@ jobs:
           const old = (e.changes && e.changes.body && e.changes.body.from) || '';
           const read = s => { try { return JSON.parse((s.match(/^\{.*\}/) || ['{}'])[0]).push || []; } catch { return []; } };
           const ok = u => { try { const x = new URL(u); return x.protocol === 'https:' && !x.port && /^(web\.push\.apple\.com|fcm\.googleapis\.com|updates\.push\.services\.mozilla\.com|[a-z0-9-]+\.notify\.windows\.com)$/.test(x.hostname); } catch { return false; } };
-          const jobs = read((e.comment || e.issue).body).filter(j => j && ok(j.u) && !old.includes(j.d)).slice(0, 30);
+          const jobs = read((e.comment || e.issue).body).filter(j => j && ok(j.u) && !old.includes(j.d)).slice(0, 60);
           Promise.all(jobs.map(async j => {
             for (let i = 0; i < 3; i++) {
               try {
