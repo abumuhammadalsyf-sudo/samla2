@@ -1,0 +1,33 @@
+# يوصّل الإشعارات: التطبيق يجهز كل إشعار مشفّر لجوال صاحبه، وهنا بس يمرره لخدمة أبل أو قوقل. ما يقدر يقرا محتواه، وما يطبع شي
+name: push
+on:
+  issue_comment:
+    types: [created, edited]
+  issues:
+    types: [edited]
+permissions: {}
+jobs:
+  send:
+    if: github.event.issue.number == 1 && github.event.sender.login == github.repository_owner && contains(github.event.comment.body || github.event.issue.body, '"push"')
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - run: |
+          cat > "$RUNNER_TEMP/send.cjs" <<'EOF'
+          const e = JSON.parse(require('fs').readFileSync(process.env.GITHUB_EVENT_PATH, 'utf8'));
+          const old = (e.changes && e.changes.body && e.changes.body.from) || '';
+          const read = s => { try { return JSON.parse((s.match(/^\{.*\}/) || ['{}'])[0]).push || []; } catch { return []; } };
+          const ok = u => { try { const x = new URL(u); return x.protocol === 'https:' && !x.port && /^(web\.push\.apple\.com|fcm\.googleapis\.com|updates\.push\.services\.mozilla\.com|[a-z0-9-]+\.notify\.windows\.com)$/.test(x.hostname); } catch { return false; } };
+          const jobs = read((e.comment || e.issue).body).filter(j => j && ok(j.u) && !old.includes(j.d)).slice(0, 30);
+          Promise.all(jobs.map(async j => {
+            for (let i = 0; i < 3; i++) {
+              try {
+                const r = await fetch(j.u, { method: 'POST', redirect: 'error', body: Buffer.from(j.d, 'base64'), headers: { Authorization: j.a, 'Content-Encoding': 'aes128gcm', 'Content-Type': 'application/octet-stream', TTL: '7200', Urgency: 'high' } });
+                if (r.status < 500 && r.status !== 429) return r.status;
+              } catch {}
+              await new Promise(f => setTimeout(f, 2000));
+            }
+            return 0;
+          })).then(s => console.log('sent', s.filter(x => x >= 200 && x < 300).length, 'of', s.length, 'codes', [...new Set(s)].join(' ')));
+          EOF
+          node "$RUNNER_TEMP/send.cjs"
