@@ -20,7 +20,6 @@ function mapStyle(base){
  const road=(id,c,color,width,min=5)=>({id,type:'line',source:src,'source-layer':'transportation',minzoom:min,filter:['all',cls(...c),['!=',['get','brunnel'],'tunnel']],layout:{'line-cap':'round','line-join':'round'},paint:{'line-color':color,'line-width':width}});
  const text=(id,l,size,color,o={})=>({id,type:'symbol',source:src,'source-layer':l,...(o.min?{minzoom:o.min}:{}),...(o.max?{maxzoom:o.max}:{}),...(o.filter?{filter:o.filter}:{}),layout:{'text-field':name,'text-font':o.font||F,'text-size':size,'text-max-width':8,...o.layout},paint:{'text-color':color,'text-halo-color':'#fff','text-halo-width':1.6}});
  const HW=['motorway','trunk'],MJ=['primary','secondary'],MN=['tertiary','minor'],SV=['service','track'];
- const POI=['match',['get','class'],['restaurant','fast_food','cafe','bar','bakery'],'#c65f10',['hospital','pharmacy','clinic'],'#c8342b',['shop','grocery','clothing_store','mall'],'#2a66c9',['park','garden','pitch','stadium'],'#24854c','#5f6b78'];
  return{...base,sources:{...base.sources,sat:SAT},layers:[
  {id:'bg',type:'background',paint:{'background-color':'#f4f3f0'}},
  fill('res','landuse','#efeeeb',cls('residential','suburb','neighbourhood')),fill('ind','landuse','#ebebe9',cls('commercial','industrial','retail','railway')),fill('sch','landuse','#eceaf2',cls('school','university','college')),fill('hos','landuse','#f8e6e4',cls('hospital')),fill('pit','landuse','#c3ebcc',cls('pitch','stadium','playground','cemetery')),
@@ -36,8 +35,6 @@ function mapStyle(base){
  {id:'bnd',type:'line',source:src,'source-layer':'boundary',filter:['==',['get','admin_level'],2],paint:{'line-color':'#8a9097','line-width':1.2}},
  {id:'route-slot',type:'background',paint:{'background-opacity':0}},
  text('rn','transportation_name',w(13,11,18,16),'#47525e',{min:12,layout:{'symbol-placement':'line'}}),
- {id:'poid',type:'circle',source:src,'source-layer':'poi',minzoom:15,filter:['<=',['coalesce',['get','rank'],99],30],paint:{'circle-radius':5.5,'circle-color':POI,'circle-stroke-color':'#fff','circle-stroke-width':1.5}},
- text('poi','poi',12,POI,{min:15,filter:['<=',['coalesce',['get','rank'],99],30],layout:{'text-anchor':'top','text-offset':[0,.7]}}),
  {id:'ref',type:'symbol',source:src,'source-layer':'transportation_name',minzoom:8,filter:['all',['has','ref'],['<=',['length',['to-string',['get','ref']]],5],cls(...HW,...MJ)],layout:{'symbol-placement':'line','symbol-spacing':420,'text-field':['get','ref'],'text-font':B,'text-size':11,'text-rotation-alignment':'viewport','icon-rotation-alignment':'viewport','icon-image':'shield','icon-text-fit':'both'},paint:{'text-color':'#20262b'}},
  text('wn','water_name',13,'#2b7f98'),
  text('hood','place',w(11,12,15,16),'#5f6872',{min:11,max:16,filter:cls('suburb','quarter','neighbourhood','village','hamlet')}),
