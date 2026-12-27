@@ -2,7 +2,7 @@
 // صفحة الطالب. ما فيها إلا بيانات صاحب الرمز: مين يمره، ووين سيارته وقت المشوار
 const $=q=>document.querySelector(q),el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e};
 const ls={get(k){try{return JSON.parse(localStorage.getItem('stu-'+k))}catch(e){return null}},set(k,v){try{v==null?localStorage.removeItem('stu-'+k):localStorage.setItem('stu-'+k,JSON.stringify(v))}catch(e){}}};
-const NT='https://ntfy.sh/',ISS='https://api.github.com/repos/abumuhammadalsyf-sudo/samla2/issues/1';
+const ISS='https://api.github.com/repos/abumuhammadalsyf-sudo/samla2/issues/1';
 let D=null,map=null,car=null,plan=ls.get('plan'),run=ls.get('run'),loc=null,es=null,ls2=null,toastT,anim=0,moved=false,lastPlan=0;
 const toast=(m,ms=5000)=>{const t=$('#toast');t.textContent=m;t.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>t.hidden=true,ms)};
 const b64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0)),raw=b=>btoa(String.fromCharCode(...new Uint8Array(b))),un=s=>b64(s.replace(/-/g,'+').replace(/_/g,'/')),te=x=>new TextEncoder().encode(x),td=x=>new TextDecoder().decode(x);
@@ -25,10 +25,10 @@ async function getPlan(){if(!D||Date.now()-lastPlan<240000)return;lastPlan=Date.
 const today=()=>plan?plan.d.filter(x=>x[0]===day()):[],ready=()=>ls.get('rdy')===day();
 
 // ---------- المباشر ----------
-function listen(){if(es)es.close();es=new EventSource(NT+D.t+'/sse?since=12h');es.onmessage=async e=>{try{take(await unpack(D.k,JSON.parse(e.data).message))}catch(x){}}}
-function take(x){if(x.d!==day()||(run&&x.ts<=run.ts))return;if(x.e==='go')run={...x,s:'go'};else if(run&&run.k===x.k&&x.e!=='off')run={...run,s:x.e,ts:x.ts};else if(x.e==='off'){if(run&&run.k===x.k)run=null}else run={...x,s:x.e};ls.set('run',run);follow();paint()}
+function listen(){if(es)es.close();es=Net.sub(D.t,async m=>{try{take(await unpack(D.k,m))}catch(x){}},true)}
+function take(x){if(x.d!==day()||(run&&x.ts<=run.ts))return;if(x.e==='go')run={...x,s:'go'};else if(run&&run.k===x.k&&x.e!=='off')run={...run,s:x.e==='end'&&['in','no'].includes(run.s)?run.s:x.e,ts:x.ts};else if(x.e==='off'){if(run&&run.k===x.k)run=null}else run={...x,s:x.e};ls.set('run',run);follow();paint()}
 const live=()=>run&&run.d===day()&&run.tp&&(run.k?['go','soon','here'].includes(run.s):['go','soon','here'].includes(run.s))&&Date.now()-run.ts<3*36e5;
-function follow(){const t=live()?run.tp:null;if(ls2&&ls2.t===t)return;if(ls2)ls2.close();ls2=null;if(!t){loc=null;carUp();return}ls2=new EventSource(NT+t+'/sse');ls2.t=t;ls2.onmessage=async e=>{try{const x=await unpack(run.T,JSON.parse(e.data).message);if(loc&&x.ts<=loc.ts)return;const f=!loc;loc=x;carUp();if(f)fit();paint()}catch(q){}}}
+function follow(){const t=live()?run.tp:null;if(ls2&&ls2.t===t)return;if(ls2)ls2.close();ls2=null;if(!t){loc=null;carUp();return}ls2=Net.sub(t,async m=>{try{const x=await unpack(run.T,m);if(loc&&x.ts<=loc.ts)return;const f=!loc;loc=x;carUp();if(f)fit();paint()}catch(q){}})}
 
 // ---------- الخريطة ----------
 const PIN='<svg viewBox="0 0 28 37"><path d="M14 36S27 22 27 13.500a13 13 0 0 0-26 0C1 22 14 36 14 36z" fill="#1a73e8" stroke="#fff" stroke-width="1.500"/><path d="M14 6.200 6.800 12.500h2V19h3.700v-4h3v4h3.700v-6.500h2z" fill="#fff"/></svg>';
@@ -44,21 +44,22 @@ function paint(){if(!D)return;const st=$('#st'),t=today(),r=run&&run.d===day()?r
  if(r&&!r.k&&r.s==='here'){h=['اطلع، '+r.by+' عند الباب'];s='ينتظرك الحين.';now=true}
  else if(r&&live()){const e=loc&&loc.e&&loc.e[D.i]!=null?Math.max(0,loc.e[D.i]-age):null,b=loc&&loc.e?Object.values(loc.e).filter(x=>x<loc.e[D.i]).length:0;
   if(r.k){h=e!=null?['توصل البيت بعد ',E(mins(e))]:[r.by+' بدأ الترجيع'];s='مع '+r.by+'.'}
-  else{h=e!=null?[r.by+' يوصلك بعد ',E(mins(e))]:r.s==='soon'?[r.by+' قرّب، خلك جاهز']:[r.by+' بدأ المرور'];s=e==null?'أول ما يتحرك يطلع لك مكانه على الخريطة.':b?`قبلك ${b===1?'طالب واحد':b===2?'طالبين':b+' طلاب'}. ${ready()?'وصل للمشرف إنك جاهز.':'جهّز نفسك.'}`:ready()?'أنت الجاي، والمشرف يدري إنك جاهز.':'أنت الجاي، خلك جاهز.'}
+  else{h=e!=null?[r.by+' يوصلك بعد ',E(mins(e))]:r.s==='soon'?[r.by+' قرّب، خلك جاهز']:[r.by+' بدأ المرور'];s=e==null?'أول ما يتحرك يطلع لك مكانه على الخريطة.':b?`قبلك ${b===1?'طالب واحد':b===2?'طالبين':b+' طلاب'}. ${ready()?'انرسل للمشرف إنك جاهز.':'جهّز نفسك.'}`:ready()?'أنت الجاي، وانرسل للمشرف إنك جاهز.':'أنت الجاي، خلك جاهز.'}
   if(loc&&age>90)old=`آخر تحديث لمكانه قبل ${mins(age)}.`}
  else if(r&&r.s==='in'){h=[r.k?'وصلت البيت':'ركبت مع '+r.by];s=r.k?'الله يحفظك.':'الله يحييك.'}
  else if(r&&r.s==='no'){h=[r.k?'انتهى الترجيع':'انسجل إنك ما ركبت اليوم'];s=r.k?'':'إذا فيه خطأ، كلّم المشرف.'}
- else if(t.length){const x=t.find(x=>!x[1])||t[0];if(x[4]===1){h=['اليوم تجي بنفسك'];s='نشوفك على خير.'}else if(x[4]===2){h=['اليوم عن بعد'];s=''}else{h=[E(x[3]),x[1]?' يرجّعك اليوم':' بيمرك اليوم'];s=!x[1]&&ready()?'وصل للمشرف إنك جاهز.':'أول ما يبدأ المرور تشوف مكانه هنا.'}}
+ else if(r&&r.s==='end'&&!t.some(x=>x[1]>r.k)){h=[r.k?'انتهى الترجيع':'انتهى المرور اليوم'];s=''}
+ else if(t.length){const x=t.find(x=>!x[1])||t[0];if(x[4]===1){h=['اليوم تجي بنفسك'];s='نشوفك على خير.'}else if(x[4]===2){h=['اليوم عن بعد'];s=''}else{h=[E(x[3]),x[1]?' يرجّعك اليوم':' بيمرك اليوم'];s=!x[1]&&ready()?'انرسل للمشرف إنك جاهز.':'أول ما يبدأ المرور تشوف مكانه هنا.'}}
  else{h=['ما فيه مرور لك اليوم'];s=plan?'':'أول ما ينزل التوزيع يطلع لك هنا.'}
  st.replaceChildren(...h);$('#sub').textContent=s;$('#old').textContent=old;$('#old').hidden=!old;$('#card').classList.toggle('now',now);
  const can=t.some(x=>!x[1]&&!x[4])||!!(r&&!r.k&&live());$('#rdy').hidden=!can||ready()||!!(r&&['in','here','no','end'].includes(r.s));$('#bell').hidden=on();$('#btn').hidden=$('#rdy').hidden&&$('#bell').hidden;
  const nx=plan?plan.d.filter(x=>x[0]>day()||(x[0]===day()&&x[1])):[];$('#days').replaceChildren(...nx.map(x=>{const d=el('div','day');d.append(el('b','',(x[0]===day()?'اليوم':DAYS[new Date(x[0]+'T12:00').getDay()])+(x[2]?'، طلعة':'')),el('span','',x[4]===1?'تجي بنفسك':x[4]===2?'عن بعد':(x[1]?'يرجّعك ':'يمرك ')+x[3]));return d}))}
 setInterval(()=>{paint();if(!document.hidden)getPlan()},10000);
-document.addEventListener('visibilitychange',()=>{if(!document.hidden&&D){listen();if(ls2){ls2.close();ls2=null}follow();getPlan();paint()}});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&D){follow();getPlan();paint()}});
 
 // ---------- «جاهز» والإشعارات: توصل للمشرفين مشفّرة ----------
-async function send(o){const r=await fetch(NT+D.inb,{method:'POST',body:JSON.stringify({i:D.i,c:await pack(D.k,{...o,ts:Date.now()})})});if(!r.ok)throw Error('send')}
-$('#rdy').onclick=async()=>{const b=$('#rdy');b.disabled=true;try{await send({e:'rdy',d:day()});ls.set('rdy',day());toast('وصل للمشرف إنك جاهز.')}catch(e){toast('ما انرسل. تأكد من النت وجرّب مرة ثانية.')}b.disabled=false;paint()};
+const send=async o=>Net.pub(D.inb+'/'+D.i+o.e,JSON.stringify({i:D.i,c:await pack(D.k,{...o,ts:Date.now()})}),true);
+$('#rdy').onclick=async()=>{const b=$('#rdy');b.disabled=true;b.textContent='لحظة...';try{await send({e:'rdy',d:day()});ls.set('rdy',day());toast('انرسل للمشرف إنك جاهز.')}catch(e){toast(`ما انرسل، جرّب مرة ثانية. (${e.why||e.message})`,8000)}b.disabled=false;b.textContent='جاهز';paint()};
 const canPush='serviceWorker'in navigator&&'PushManager'in window&&'Notification'in window,ios=/iPhone|iPad/.test(navigator.userAgent)&&!navigator.standalone,on=()=>canPush&&Notification.permission==='granted'&&!!ls.get('sub');
 const VK=()=>new Uint8Array([4,...un(D.vapid.x),...un(D.vapid.y)]),reg=()=>navigator.serviceWorker.register('sw.js',{scope:'./'}).then(async r=>{if(!r.active)await new Promise(f=>{const w=r.installing||r.waiting;if(!w)return f();w.addEventListener('statechange',()=>w.state==='activated'&&f());setTimeout(f,5000)});return r});
 async function saveSub(){const r=await reg(),s=await r.pushManager.getSubscription()||await r.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:VK()}),j=s.toJSON();await send({e:'sub',u:j.endpoint,p:j.keys.p256dh,a:j.keys.auth});ls.set('sub',Date.now())}
