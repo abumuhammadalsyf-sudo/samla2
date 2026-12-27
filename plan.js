@@ -1,7 +1,7 @@
 'use strict';
-// التوزيع: نفس خيارات غرفة المرور. مشرف الأسبوع يرسل مسودته للمدير برابط موقّع، والمدير يعتمد، وصفحات المشرفين تتحدث من نفسها
-const URL0='https://abumuhammadalsyf-sudo.github.io/samla2/',MAX=4,ST=['يحتاج سيارة','يجي بنفسه','عن بعد','غايب','خارج التوزيع'],WD=['الأحد','الاثنين','الثلاثاء','الأربعاء','الخميس'];
-let dist=ls.get('dist')||{},ld=ls.get('lead'),seen=ls.get('seen')||{},C=[],stt=[],day='',kind=0,trip=0,act=0,draftMsg='',planRun=0;
+// التوزيع: نفس خيارات غرفة المرور. المدير يعيّن مشرف الأسبوع، وهو (أو المدير) يوزع ويعتمد، وصفحات المشرفين تتحدث من نفسها
+const MAX=4,ST=['يحتاج سيارة','يجي بنفسه','عن بعد','غايب','خارج التوزيع'],WD=['الأحد','الاثنين','الثلاثاء','الأربعاء','الخميس'];
+let dist=ls.get('dist')||{},ld=ls.get('lead'),seen=ls.get('seen')||{},C=[],stt=[],day='',kind=0,trip=0,act=0;
 const iso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
 // الأحد إلى الخميس، والجمعة والسبت يعرض الأسبوع الجاي
 function week(){const d=new Date(),w=d.getDay();d.setDate(d.getDate()+(w>4?7-w:-w));return WD.map((n,i)=>{const x=new Date(d.getFullYear(),d.getMonth(),d.getDate()+i);return{n,num:x.getDate(),id:iso(x),trip:+(i===4)}})}
@@ -18,32 +18,35 @@ const L=i=>String.fromCharCode(97+i),leadPart=()=>ld&&ld.w===wid()?`${ld.w}.${ld
 async function planPart(){const w=wid(),e=week().flatMap((d,i)=>[0,1].map(k=>[i,k,dist[d.id+'/'+k]])).filter(x=>has(x[2])).map(([i,k,p])=>[`${i}${k}${p.t}${p.off.join('')}`,p.st,...Object.entries(p.cars).filter(([,l])=>l.length).map(([c,l])=>c+l.map(L).join(''))].join('-')).join('_');
  const ts=Date.now(),t=`${w}.${ts}.${e}`,r=myR();return{ts,s:`${t}.${r}.${await sign('plan.'+t)}`}}
 async function takeLead(a){if(!a)return false;const[w,i,ts,sig]=a.split('.');if((ld&&+ts<=ld.ts)||!await good('m',`lead.${w}.${i}.${ts}`,sig))return false;ld={w,i:+i,ts:+ts,sig};ls.set('lead',ld);if(w===wid()&&+i===mineI())toast('أنت مشرف هالأسبوع. اضغط «وزّع».',6000);return true}
-async function takePlan(b,draft){const[w,ts,e,r,sig]=(b||'').split('.'),n=D.s.length;if(!sig||(!draft&&(r!=='m'||+ts<=(seen.w===w?seen.ts:0))))return false;if(r!=='m'&&!(ld&&ld.w===w&&ld.i===+r))return false;if(!await good(r,`plan.${w}.${ts}.${e}`,sig))return false;
+async function takePlan(b){const[w,ts,e,r,sig]=(b||'').split('.'),n=D.s.length;if(!sig||+ts<=(seen.w===w?seen.ts:0))return false;if(r!=='m'&&!(ld&&ld.w===w&&ld.i===+r))return false;if(!await good(r,`plan.${w}.${ts}.${e}`,sig))return false;
  for(const k of Object.keys(dist))if(k.slice(0,10)>=w)delete dist[k];
  for(const x of e.split('_').filter(Boolean)){const[h,st,...cs]=x.split('-'),d=new Date(w+'T12:00');d.setDate(d.getDate()+ +h[0]);dist[iso(d)+'/'+h[1]]={t:+h[2],off:[...h.slice(3)].map(Number),st,cars:Object.fromEntries(cs.map(c=>[+c[0],[...c.slice(1)].map(q=>q.charCodeAt(0)-97).filter(q=>q>=0&&q<n)]))}}
- if(!draft){seen={w,ts:+ts};ls.set('seen',seen)}mark(!!draft);keep();return true}
-// رابط المسودة من مشرف الأسبوع: ينفتح عند المدير بس
-async function fromLink(){const m=location.hash.match(/^#d=([\w.-]+)/);if(!m)return;history.replaceState(null,'',location.pathname+location.search);if(!D.boss)return toast('هذي مسودة تنتظر اعتماد المدير.',6000);
- const ok=await takePlan(m[1],true);day='';openPlan=ok;toast(ok?'وصلت مسودة مشرف الأسبوع. راجعها واضغط «اعتماد».':'هالمسودة مو من مشرف الأسبوع، فما اعتمدتها.',7000)}
+ seen={w,ts:+ts,r};ls.set('seen',seen);mark(false);keep();return true}
 
-// ---------- الاعتماد: خانة وحدة مشفّرة في GitHub. يكتبها المدير بمفتاحه اللي على جواله، والباقين يقرون ----------
-const ISS='https://api.github.com/repos/abumuhammadalsyf-sudo/samla2/issues/1';let tok=ls.get('tok'),dirty=ls.get('dirty'),busyS=false,openPlan=false,lastPull=0;
+// ---------- الاعتماد: خانة وحدة مشفّرة في GitHub. يكتبها المدير ومشرف الأسبوع، والباقين يقرون ----------
+// بموافقة المدير (2026-12-28): مفتاح الكتابة يوصل لمشرف الأسبوع المعيّن بس، مشفّر بمفتاحه الخاص هو
+const ISS='https://api.github.com/repos/abumuhammadalsyf-sudo/samla2/issues/1';let tok=ls.get('tok'),dirty=ls.get('dirty'),busyS=false,newer=0,lastPull=0;
 const mark=v=>{dirty=v;ls.set('dirty',v||null)},skey=()=>crypto.subtle.importKey('raw',b64(D.sync),'AES-GCM',false,['encrypt','decrypt']);
 async function gh(o={},t=tok){const r=await fetch(ISS,{cache:'no-store',...o,headers:{Accept:'application/vnd.github+json',...(t?{Authorization:'Bearer '+t}:{})}});if(!r.ok)throw Object.assign(Error('gh'),{code:r.status});return r.json()}
 async function pull(t){const m=((await gh({},t)).body||'').match(/^\{.*\}/),o=m?JSON.parse(m[0]):{};return o.data?JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:b64(o.iv)},await skey(),b64(o.data)))):{}}
-async function put(ch,t=tok){const n={...await pull(t),...ch},iv=crypto.getRandomValues(new Uint8Array(12)),raw=b=>btoa(String.fromCharCode(...new Uint8Array(b)));
+async function box(peer){const J=k=>({kty:'EC',crv:'P-256',x:k.x,y:k.y}),me1=pubOf(myR()),A={name:'ECDH',namedCurve:'P-256'},prv=await crypto.subtle.importKey('jwk',{...J(me1),d:D.sk},A,false,['deriveKey']),pub=await crypto.subtle.importKey('jwk',J(peer),A,false,[]);return crypto.subtle.deriveKey({name:'ECDH',public:pub},prv,{name:'AES-GCM',length:256},false,['encrypt','decrypt'])}
+const raw=b=>btoa(String.fromCharCode(...new Uint8Array(b)));
+async function forLead(t){const i=leadI();if(i<0)return{lead:leadPart(),k:null};const iv=crypto.getRandomValues(new Uint8Array(12));return{lead:leadPart(),k:{i,iv:raw(iv),data:raw(await crypto.subtle.encrypt({name:'AES-GCM',iv},await box(D.pub.v[i]),new TextEncoder().encode(t)))}}}
+async function myKey(k){if(D.boss)return;let t=null;if(k&&can()&&k.i===mineI())try{t=new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:b64(k.iv)},await box(D.pub.m),b64(k.data)))}catch(e){}if(t!==tok){tok=t;ls.set('tok',t);if(V==='plan')paint()}}
+async function put(ch,t=tok){const n={...await pull(t),...ch},iv=crypto.getRandomValues(new Uint8Array(12));
  await gh({method:'PATCH',body:JSON.stringify({body:JSON.stringify({iv:raw(iv),data:raw(await crypto.subtle.encrypt({name:'AES-GCM',iv},await skey(),new TextEncoder().encode(JSON.stringify(n))))})})},t)}
-async function syncUp(){if(!D||busyS||document.hidden||Date.now()-lastPull<20000)return;lastPull=Date.now();try{const o=await pull(D.boss?tok:null);if(o.tt&&o.tt!==tt){tt=o.tt;ls.set('tt',tt);trafUp()}const a=await takeLead(o.lead),b=dirty!==true&&await takePlan(o.plan);if(a||b)fresh(b)}catch(e){}}
-function fresh(p){planUp();if(N){if(p)toast('تحدّث التوزيع. بتلقاه بعد ما تخلص الرحلة.');return}if(p){day='';if(!(free&&stops.length))choose()}if(V==='home')home();else if(V==='plan')planView();if(p&&!can())toast('وصلك التوزيع المعتمد.')}
+async function syncUp(){if(!D||busyS||document.hidden||Date.now()-lastPull<20000)return;lastPull=Date.now();try{let o;try{o=await pull(tok)}catch(e){if(!tok||e.code!==401)throw e;o=await pull(null)}if(o.tt&&o.tt!==tt){tt=o.tt;ls.set('tt',tt);trafUp()}const a=await takeLead(o.lead);await myKey(o.k);const b=dirty!==true&&await takePlan(o.plan);if(a||b)fresh(b)}catch(e){}}
+function fresh(p){planUp();if(N){if(p)toast('تحدّث التوزيع. بتلقاه بعد ما تخلص الرحلة.');return}if(p){day='';if(!(free&&stops.length))choose()}if(V==='home')home();else if(V==='plan')planView();if(p)toast(`وصل التوزيع، اعتمده ${who(seen.r)}.`)}
 setInterval(syncUp,240000);document.addEventListener('visibilitychange',syncUp);addEventListener('online',syncUp);
-const why=e=>[401,403,404].includes(e.code)?'المفتاح ما له صلاحية. تأكد إنك اخترت المستودع samla2 وأنت تطلّعه.':'ما انحفظ. تأكد من النت وجرّب مرة ثانية.';
-async function approve(){if(!tok)return $('#av').onclick();busyS=true;paint();try{const p=await planPart();await put({plan:p.s,lead:leadPart()});seen={w:wid(),ts:p.ts};ls.set('seen',seen);mark(false);toast('تم الاعتماد، وكل مشرف بيطلع له توزيعه.')}catch(e){toast(why(e),7000)}busyS=false;paint()}
-async function toBoss(){const t=draftMsg;if(!t)return;if(navigator.share)try{await navigator.share({text:t});mark('sent');return paint()}catch(e){if(e.name==='AbortError')return}await copy(t);mark('sent');paint()}
+const who=r=>r==='m'?'المدير':D.v[+r].n,why=e=>[401,403,404].includes(e.code)?!D.boss?'ما انحفظ. بلّغ المدير يجدد مفتاح الاعتماد.':'المفتاح ما له صلاحية. تأكد إنك اخترت المستودع samla2 وأنت تطلّعه.':'ما انحفظ. تأكد من النت وجرّب مرة ثانية.';
+async function approve(){if(!tok){if(D.boss)$('#av').onclick();else{lastPull=0;await syncUp();if(!tok)toast('المدير ما فعّل مفتاح الاعتماد للحين.',6000)}return}busyS=true;paint();try{const r=((await pull(tok)).plan||'').split('.');
+  if(r[0]===wid()&&+r[1]>(seen.w===r[0]?seen.ts:0)&&newer!==+r[1]){newer=+r[1];toast(`فيه توزيع أحدث اعتمده ${who(r[3])}. اضغط «اعتماد» مرة ثانية إذا تبي توزيعك يحل مكانه.`,8000)}
+  else{const p=await planPart();await put({plan:p.s,...(D.boss?await forLead(tok):{})});seen={w:wid(),ts:p.ts,r:myR()};ls.set('seen',seen);mark(false);toast('تم الاعتماد، وكل مشرف بيطلع له توزيعه.')}}catch(e){toast(why(e),7000)}busyS=false;paint()}
 // مفتاح الزحمة للقراءة بس، ويوصل للمشرفين مشفّر مع التوزيع
 $('#ttb').onclick=async()=>{const k=$('#ttk').value.trim(),b=$('#ttb'),old=tt;if(!/^[\w-]{20,}$/.test(k))return toast('هذا مو مفتاح TomTom. انسخه كامل.');if(!tok)return toast('فعّل «مفتاح الاعتماد» أول، عشان توصل الزحمة لكل المشرفين.',6000);b.disabled=true;try{tt=k;await askTT([[46.68,24.59],[46.69,24.60]],null,false)}catch(e){tt=old;b.disabled=false;return toast(e.code===403||e.code===401?'المفتاح ما اشتغل. تأكد إنك نسخته كامل.':'خدمة الزحمة ما ردت. جرّب بعد شوي.',7000)}
  try{await put({tt:k});ls.set('tt',k);$('#ttk').value='';trafUp();$('#shut').onclick();toast('اشتغلت الزحمة عندك وعند كل المشرفين.')}catch(e){tt=old;toast(why(e),7000)}b.disabled=false;syUi()};
-function syUi(){$('#tts').textContent=tt?'شغالة. الصق مفتاح جديد إذا بتغيّره.':'مجاني وبدون بطاقة، مرة وحدة بس.';$('#sys').textContent=tok?'مفعّل على هالجوال.':'مرة وحدة بس. يبقى على جوالك وما يوصل لأحد.';for(const q of['#mk','#tkl','#tok','#tks'])$(q).hidden=!!tok}
-$('#tks').onclick=async()=>{const t=$('#tok').value.trim(),b=$('#tks');if(!/^(github_pat_|ghp_)\w{20,}$/.test(t))return toast('هذا مو المفتاح، لازم يبدأ بـ github_pat_');b.disabled=true;try{await put(ld?{lead:leadPart()}:{},t);tok=t;ls.set('tok',t);$('#tok').value='';$('#shut').onclick();toast('اشتغل الاعتماد.')}catch(e){toast(why(e),8000)}b.disabled=false;syUi();if(V==='plan')paint()};
+function syUi(){$('#tts').textContent=tt?'شغالة. الصق مفتاح جديد إذا بتغيّره.':'مجاني وبدون بطاقة، مرة وحدة بس.';$('#sys').textContent=tok?'مفعّل على هالجوال.':'مرة وحدة بس. يوصل مشفّر لمشرف الأسبوع اللي تعيّنه، عشان يقدر يعتمد.';for(const q of['#mk','#tkl','#tok','#tks'])$(q).hidden=!!tok}
+$('#tks').onclick=async()=>{const t=$('#tok').value.trim(),b=$('#tks');if(!/^(github_pat_|ghp_)\w{20,}$/.test(t))return toast('هذا مو المفتاح، لازم يبدأ بـ github_pat_');b.disabled=true;try{await put(await forLead(t),t);tok=t;ls.set('tok',t);$('#tok').value='';$('#shut').onclick();toast('اشتغل الاعتماد.')}catch(e){toast(why(e),8000)}b.disabled=false;syUi();if(V==='plan')paint()};
 function keep(){for(const k of Object.keys(dist).sort().slice(0,-30))delete dist[k];ls.set('dist',dist)}
 
 // ---------- حساب التوزيع ----------
@@ -78,9 +81,9 @@ function paint(){if(V!=='plan')return;const ok=can(),B=$('#body'),S=D.s;if(ok&&(
  const y=$('#sheet').scrollTop,on=C.filter(c=>c.on),busy=on.filter(c=>c.list.length),left=S.map((_,i)=>i).filter(i=>stt[i]===0&&!carOf(i)),nm=l=>l.map(i=>S[i].n).join('، '),w=[];
  const rep=on.flatMap(c=>c.list.filter(i=>rpt(c,i))),over=on.filter(c=>c.list.length>MAX),split=bros().some(b=>{const q=b.map(carOf);return q.every(Boolean)&&new Set(q).size>1});
  if(busy.length){if(left.length)w.push(nm(left)+': بدون سيارة.');if(over.length)w.push(over.map(c=>c.n).join('، ')+': فوق 4 طلاب.');if(rep.length)w.push(nm(rep)+': نفس مشرف آخر توزيع.');if(split)w.push('الإخوان مو مع بعض.')}
- const li=leadI(),note=!ok?(busy.length?'':li>=0?'ما اعتمد المدير توزيع هالأسبوع للحين.':'ما اعتمد المدير توزيع هالأسبوع للحين.'):!busy.length?'حدد المشرفين المتاحين ثم «وزّع تلقائي»، أو اختر سيارة واضغط على البيوت.':w.length?w.join(' '):'التوزيع سليم.';
- const h=head('توزيع المرور',(li>=0?'مشرف الأسبوع: '+D.v[li].n:D.boss?'ما عيّنت مشرف هالأسبوع':'')+(ok&&dirty?(dirty==='sent'?'، تنتظر اعتماد المدير':'، مسودة ما اعتمدت'):seen.w===wid()?'، معتمد':'')||' ',()=>home()),out=[h];
- if(D.boss){const s=el('select');s.setAttribute('aria-label','مشرف الأسبوع');s.append(new Option('اختر مشرف الأسبوع',''),...D.v.map((v,i)=>new Option(v.n,i)));s.value=li>=0?li:'';s.onchange=async()=>{if(s.value==='')return paint();const i=+s.value,w=wid(),ts=Date.now();ld={w,i,ts,sig:await sign(`lead.${w}.${i}.${ts}`)};ls.set('lead',ld);paint();if(!tok)return $('#av').onclick();try{await put({lead:leadPart()});toast(`تعيّن ${D.v[i].n}، وبيطلع عنده «وزّع».`)}catch(e){toast(why(e),7000)}};
+ const li=leadI(),note=!ok?(busy.length?'':li>=0?`${D.v[li].n} ما اعتمد التوزيع للحين.`:'ما فيه توزيع معتمد لهالأسبوع للحين.'):!busy.length?'حدد المشرفين المتاحين ثم «وزّع تلقائي»، أو اختر سيارة واضغط على البيوت.':w.length?w.join(' '):'التوزيع سليم.';
+ const h=head('توزيع المرور',(li>=0?'مشرف الأسبوع: '+D.v[li].n:D.boss?'ما عيّنت مشرف هالأسبوع':'')+(ok&&dirty?'، مسودة ما اعتمدت':seen.w===wid()?`، معتمد من ${who(seen.r)}`:'')||' ',()=>home()),out=[h];
+ if(D.boss){const s=el('select');s.setAttribute('aria-label','مشرف الأسبوع');s.append(new Option('اختر مشرف الأسبوع',''),...D.v.map((v,i)=>new Option(v.n,i)));s.value=li>=0?li:'';s.onchange=async()=>{if(s.value==='')return paint();const i=+s.value,w=wid(),ts=Date.now();ld={w,i,ts,sig:await sign(`lead.${w}.${i}.${ts}`)};ls.set('lead',ld);paint();if(!tok)return $('#av').onclick();try{const p=!dirty&&seen.w===w&&seen.r!=='m'?await planPart():null;await put({...await forLead(tok),...(p?{plan:p.s}:{})});if(p){seen={w,ts:p.ts,r:'m'};ls.set('seen',seen)}toast(`تعيّن ${D.v[i].n}، وبيطلع عنده «وزّع».`)}catch(e){toast(why(e),7000)}};
   const r=el('div','lead');r.append(s);out.push(r)}
  const ds=el('div','days');week().forEach(d=>{const b=el('button',(d.id===day?'on ':'')+(has(dist[d.id+'/0'])?'has':''));b.append(el('span','',d.n),el('b','',d.num));b.setAttribute('aria-pressed',d.id===day);b.onclick=()=>{load(d.id,0);paint()};ds.append(b)});out.push(ds);
  out.push(seg(['المرور','الترجيع'],kind,k=>{load(day,k);paint()},'مرور أو ترجيع'));
@@ -91,11 +94,10 @@ function paint(){if(V!=='plan')return;const ok=can(),B=$('#body'),S=D.s;if(ok&&(
   d.append(t);if(c.on&&c.list.length){const q=el('div','chips');c.list.forEach((i,k)=>{const b=el('button',rpt(c,i)?'rp':'',`${k+1}. ${S[i].n}${ok?' ×':''}`);if(ok)b.setAttribute('aria-label','شيل '+S[i].n);b.onclick=()=>ok?assign(i,-1):show(i);q.append(b)});q.append(ab('dir','الاتجاهات',()=>{free=true;stops=[...c.list];if(hq&&!kind)stops.push('hq');preview()},'pri'));d.append(q)}
   if(ok&&c.i===act&&c.on&&left.length){const q=el('div','chips add');left.forEach(i=>{const b=el('button','','+ '+S[i].n);b.onclick=()=>assign(i,c.i);q.append(b)});d.append(q)}out.push(d)}
  if(ok){const d=el('details');d.open=paint.open;d.ontoggle=()=>paint.open=d.open;d.append(el('summary','','حالة الطلاب'));S.forEach((s,i)=>{const r=el('div','stu'),l=el('label','',s.n),q=el('select');q.id='st'+i;l.htmlFor=q.id;q.append(...ST.map((t,k)=>new Option(t,k)));q.value=stt[i];q.onchange=()=>{stt[i]=+q.value;if(stt[i])C.forEach(c=>c.list=c.list.filter(x=>x!==i));paint()};r.append(l,q);d.append(r)});out.push(d);
-  if(busy.length||dirty){const f=el('div','row foot'),x=D.boss?ab('ok',busyS?'لحظة...':dirty?'اعتماد':'معتمد',approve,'pri'):ab('go',dirty==='sent'?'انرسلت':'أرسل للمدير',toBoss,'pri');x.disabled=D.boss?!dirty||busyS:dirty!==true;f.append(x);if(busy.length)f.append(ab('add','انسخ',()=>copy(text())),ab('x','فضّها',()=>{C.forEach(c=>c.list=[]);store();paint()}));out.push(f)}}
+  if(busy.length||dirty){const f=el('div','row foot'),x=ab('ok',busyS?'لحظة...':dirty?'اعتماد':'معتمد',approve,'pri');x.disabled=!dirty||busyS;f.append(x);if(busy.length)f.append(ab('add','انسخ',()=>copy(text())),ab('x','فضّها',()=>{C.forEach(c=>c.list=[]);store();paint()}));out.push(f)}}
  B.replaceChildren(...out);$('#sheet').scrollTop=y;pinsUp();setSheet();
  if(map&&map.getSource('cars'))map.getSource('cars').setData({type:'FeatureCollection',features:busy.filter(c=>c.list.length>1).map(c=>({type:'Feature',properties:{c:c.c},geometry:{type:'LineString',coordinates:c.list.map(i=>[S[i].lng,S[i].lat])}}))});
- // الرابط يتجهز أول بأول، عشان زر الإرسال يشتغل على طول
- if(ok&&!D.boss&&dirty){const run=++planRun;planPart().then(p=>{if(run===planRun)draftMsg=`مسودة توزيع المرور من ${D.me}، تنتظر اعتمادك:\n${URL0}#d=${p.s}`})}}
+}
 function text(){const n=D.s.map((s,i)=>stt[i]===1?s.n+' يجي بنفسه':'').filter(Boolean),o=D.s.map((s,i)=>stt[i]===2?s.n+' عن بعد':'').filter(Boolean);
  return[`*توزيع ${trip?(kind?'ترجيع الطلعة':'مرور الطلعة'):kind?'الترجيع':'المرور'}*🛵🛵`,...C.filter(c=>c.on&&c.list.length).map(c=>`*${c.n}*\n`+c.list.map(i=>D.s[i].n).join('\n')),[...n,...o].join('\n')].filter(Boolean).join('\n\n')}
 async function copy(t){try{await navigator.clipboard.writeText(t);toast('انتسخت الرسالة. الصقها بالواتساب.')}catch(e){const a=el('textarea');a.value=t;document.body.append(a);a.select();const k=document.execCommand('copy');a.remove();toast(k?'انتسخت الرسالة.':'ما قدرت أنسخ من هالمتصفح.')}}
