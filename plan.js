@@ -164,7 +164,7 @@ function pnUi(){const on=pushOn();$('#pns').textContent=on?'شغالة على ه
 $('#pnb').onclick=pushAsk;if(canPush)navigator.serviceWorker.addEventListener('message',e=>{if(e.data==='ride'&&D&&!N){lastR=0;pullR();lastPull=0;syncUp();rideView()}});
 
 // ---------- الطلاب: كل طالب له قناة ومفتاح لحاله. الموقع يوصل طلاب السيارة بس، ووقت المشوار بس ----------
-// ntfy.sh يمرر الرسائل وهي مشفّرة، وما يعرف محتواها. موقع المشرف ما ينحفظ هناك
+// net.js يمرر الرسائل وهي مشفّرة. موقع المشرف ما ينحفظ عند الوسيط
 let tr=ls.get('tr'),rdy=ls.get('rdy')||{},ibx=null,box1={},nq=[],inbAt=0,lastLoc=0,locP=null;
 const aes=(k,u)=>crypto.subtle.importKey('raw',b64(k),'AES-GCM',false,u),pack=async(k,o)=>{const iv=crypto.getRandomValues(new Uint8Array(12));return raw(iv)+'.'+raw(await crypto.subtle.encrypt({name:'AES-GCM',iv},await aes(k,['encrypt']),te8(JSON.stringify(o))))},unpack=async(k,s)=>{const[a,b]=s.split('.');return JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:b64(a)},await aes(k,['decrypt']),b64(b))))};
 const toStu=async(i,o)=>Net.pub(D.st[i].t,await pack(D.st[i].k,{...o,...(tr&&tr.l.includes(i)&&['go','soon','here'].includes(o.e)?{T:tr.k,tp:tr.t}:{}),ts:Date.now()}),true).catch(()=>{});
@@ -182,7 +182,7 @@ function rdyIn(x){if(x.d!==today()||isRdy(x.i))return;rdy={d:x.d,l:rdy.d===x.d?[
  if(mineS&&Date.now()-x.ts<900000){toast(D.s[x.i].n+' جاهز',6000);if(N)speak(D.s[x.i].n.split(' ')[0]+' جاهز')}
  if(N)stopUi();else if(V==='home'&&!free)home(true);else if(V==='ride')rideView(rideK)}
 // يوصل «جاهز» على طول والتطبيق مفتوح
-function inboxLive(){if(ibx||!D||!D.st)return;ibx=Net.sub(D.inb+'/+',async m=>{try{const o=JSON.parse(m),x={...await unpack(D.st[o.i].k,o.c),i:o.i},q=x.i+x.e;if(x.e==='rdy')rdyIn(x);else if(!(box1[q]&&box1[q].ts>=x.ts)){box1[q]=x;inbAt=Math.min(inbAt,Date.now()-55000)}}catch(q){}},true)}
+function inboxLive(){if(ibx||!D||!D.st)return;ibx=Net.sub(D.inb+'/+',async m=>{try{const o=JSON.parse(m),x={...await unpack(D.st[o.i].k,o.c),i:o.i},q=x.i+x.e;if(x.e==='rdy')rdyIn(x);else if(!(box1[q]&&box1[q].ts>=x.ts)){box1[q]=x;inbAt=Math.min(inbAt,Date.now()-55000)}}catch(q){}})}
 async function inbox(){if(!tok||Date.now()-inbAt<60000)return;inbAt=Date.now();try{const last=box1,done=ls.get('inb')||{};
   for(const q in last){const x=last[q];if(done[q]>=x.ts)continue;if(x.e==='sub'){const l=await loadSubs();if(!l.some(v=>v.by==='s'+x.i&&v.u===x.u&&Date.now()-v.ts<7*864e5)){const t=JSON.stringify({u:x.u,p:x.p,a:x.a,ts:x.ts,s:x.i}),iv=crypto.getRandomValues(new Uint8Array(12));await gh({method:'POST',body:JSON.stringify({body:JSON.stringify({sub:1,iv:raw(iv),data:raw(await crypto.subtle.encrypt({name:'AES-GCM',iv},await skey(),te8(JSON.stringify({t,by:myR(),sig:await sign('sub.'+t)}))))})})},tok,ISS+'/comments');subs=null}}
    done[q]=x.ts;ls.set('inb',done)}}catch(e){}}

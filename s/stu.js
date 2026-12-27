@@ -25,7 +25,7 @@ async function getPlan(){if(!D||Date.now()-lastPlan<240000)return;lastPlan=Date.
 const today=()=>plan?plan.d.filter(x=>x[0]===day()):[],ready=()=>ls.get('rdy')===day();
 
 // ---------- المباشر ----------
-function listen(){if(es)es.close();es=Net.sub(D.t,async m=>{try{take(await unpack(D.k,m))}catch(x){}},true)}
+function listen(){if(es)es.close();es=Net.sub(D.t,async m=>{try{take(await unpack(D.k,m))}catch(x){}})}
 function take(x){if(x.d!==day()||(run&&x.ts<=run.ts))return;if(x.e==='go')run={...x,s:'go'};else if(run&&run.k===x.k&&x.e!=='off')run={...run,s:x.e==='end'&&['in','no'].includes(run.s)?run.s:x.e,ts:x.ts};else if(x.e==='off'){if(run&&run.k===x.k)run=null}else run={...x,s:x.e};ls.set('run',run);follow();paint()}
 const live=()=>run&&run.d===day()&&run.tp&&(run.k?['go','soon','here'].includes(run.s):['go','soon','here'].includes(run.s))&&Date.now()-run.ts<3*36e5;
 function follow(){const t=live()?run.tp:null;if(ls2&&ls2.t===t)return;if(ls2)ls2.close();ls2=null;if(!t){loc=null;carUp();return}ls2=Net.sub(t,async m=>{try{const x=await unpack(run.T,m);if(loc&&x.ts<=loc.ts)return;const f=!loc;loc=x;carUp();if(f)fit();paint()}catch(q){}})}

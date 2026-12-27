@@ -1,8 +1,8 @@
 'use strict';
 // قناة الرسائل بين المشرفين والطلاب. كل رسالة مشفّرة قبل ما توصل هنا.
-// تنرسل من أكثر من طريق (وسيطين MQTT، وntfy)، ويكفي واحد يوصل. المستقبل يتجاهل المكرر.
+// تنرسل من وسيطين MQTT، ويكفي واحد يوصل. المستقبل يتجاهل المكرر. (ntfy.sh يمنع الإرسال من صفحات الويب)
 const Net=(()=>{
- const WS=['wss://broker.emqx.io:8084/mqtt','wss://broker.hivemq.com:8884/mqtt'],NT='https://ntfy.sh/',subs=new Set(),te=new TextEncoder(),td=new TextDecoder();
+ const WS=['wss://broker.emqx.io:8084/mqtt','wss://broker.hivemq.com:8884/mqtt'],subs=new Set(),te=new TextEncoder(),td=new TextDecoder();
  const len=n=>{const o=[];do{let b=n&127;n>>=7;o.push(n?b|128:b)}while(n);return o},str=s=>{const b=te.encode(s);return[b.length>>8,b.length&255,...b]},pkt=(h,b)=>new Uint8Array([h,...len(b.length),...b]);
  class Link{
   constructor(u){Object.assign(this,{u,ws:null,ok:false,id:0,ack:new Map(),wait:[],back:0,buf:new Uint8Array(0)})}
@@ -18,18 +18,16 @@ const Net=(()=>{
   next(){return this.id=this.id%65535+1}
   sub(t){if(this.ok){const i=this.next();this.ws.send(pkt(130,[i>>8,i&255,...str(t),1]))}}
   un(t){if(this.ok){const i=this.next();this.ws.send(pkt(162,[i>>8,i&255,...str(t)]))}}
-  async pub(t,s,keep){this.open();if(!this.ok&&!await new Promise(f=>{this.wait.push(f);setTimeout(()=>f(false),9000)}))throw 0;const i=this.next(),r=await new Promise(f=>{this.ack.set(i,f);setTimeout(()=>f(false),9000);try{this.ws.send(pkt(50|+!!keep,[...str(t),i>>8,i&255,...te.encode(s)]))}catch(e){f(false)}});this.ack.delete(i);if(!r)throw 0}
+  async pub(t,s,keep){this.open();if(!this.ok&&!await new Promise(f=>{this.wait.push(f);setTimeout(()=>f(false),9000)}))throw 1;const i=this.next(),r=await new Promise(f=>{this.ack.set(i,f);setTimeout(()=>f(false),9000);try{this.ws.send(pkt(50|+!!keep,[...str(t),i>>8,i&255,...te.encode(s)]))}catch(e){f(false)}});this.ack.delete(i);if(!r)throw 2}
  }
  const links=WS.map(u=>new Link(u)),match=(f,t)=>f===t||(f.endsWith('/+')&&t.startsWith(f.slice(0,-1)));
  const hit=(t,s)=>{for(const x of subs)if(match(x.t,t))x.f(s)};
- const es1=s=>{if(s.es)s.es.close();s.es=null;if(!document.hidden){s.es=new EventSource(NT+s.t.replace('/+','')+'/sse'+(s.old?'?since=12h':''));s.es.onmessage=e=>{try{s.f(JSON.parse(e.data).message)}catch(x){}}}};
- const ntfy=async(t,s,keep)=>{const c=new AbortController(),k=setTimeout(()=>c.abort(),9000);try{const r=await fetch(NT+t.split('/')[0]+(keep?'':'?cache=no'),{method:'POST',body:s,signal:c.signal});if(!r.ok)throw r.status}catch(e){throw typeof e==='number'?e:0}finally{clearTimeout(k)}};
  // إذا رجع المستخدم للصفحة، نشبك من جديد على طول
- document.addEventListener('visibilitychange',()=>{if(document.hidden)return;if(subs.size)links.forEach(l=>{if(l.ws&&Date.now()-l.seen>60000)l.drop(l.ws);l.back=0;l.open()});subs.forEach(es1)});
+ document.addEventListener('visibilitychange',()=>{if(document.hidden)return;if(subs.size)links.forEach(l=>{if(l.ws&&Date.now()-l.seen>60000)l.drop(l.ws);l.back=0;l.open()})});
  addEventListener('online',()=>links.forEach(l=>{l.back=0;if(subs.size)l.open()}));
  return{
   // keep: آخر رسالة تنتظر اللي ما كان فاتح. بدونها (الموقع) ما ينحفظ شي
-  async pub(t,s,keep){const l=links.map(x=>x.pub(t,s,keep));if(!keep){try{return await Promise.any(l)}catch(e){return ntfy(t,s,keep)}}l.push(ntfy(t,s,keep));try{await Promise.any(l)}catch(e){throw Object.assign(Error('net'),{why:e.errors?e.errors.join('-'):''})}},
-  sub(t,f,old){const s={t,f,old};subs.add(s);links.forEach(l=>l.ok?l.sub(t):l.open());es1(s);return{t,close(){subs.delete(s);if(s.es)s.es.close();if(![...subs].some(x=>x.t===t))links.forEach(l=>l.un(t))}}}
+  async pub(t,s,keep){try{return await Promise.any(links.map(x=>x.pub(t,s,keep)))}catch(e){throw Object.assign(Error('net'),{why:e.errors?e.errors.join('-'):''})}},
+  sub(t,f){const s={t,f};subs.add(s);links.forEach(l=>l.ok?l.sub(t):l.open());return{t,close(){subs.delete(s);if(![...subs].some(x=>x.t===t))links.forEach(l=>l.un(t))}}}
  };
 })();
